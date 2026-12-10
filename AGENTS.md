@@ -98,7 +98,7 @@ The uncommitted tree pins the release with `ARG ROCKET_CHAT_VERSION` in `service
 
 When the anchors still match and the hash changed, the image build prints the new hash and does not write the bundle. Review the upstream release, set `PIN` to that hash, and rebuild. When an anchor moved, the error names it.
 
-Mongo stays on `mongo:7.0`. MongoDB 8.0 exits on this host (kernel `7.0.0-31-generic`) with `SERVER-121912`. Rocket.Chat 8.8.1 starts on Mongo 7.0 and logs that 9.0 will drop MongoDB older than 8. Do not set `mongo:8.0` on this host.
+Mongo stays on the 7.0 line, pinned to `mongo:7.0.48` by digest in `90-rocketchat.yaml` (Deployment and the `mongo-rs-init` Job) for CVE-2026-118383. Do not go below 7.0.48. When bumping, keep it on 7.0.x and update both pins. MongoDB 8.0 exits on this host (kernel `7.0.0-31-generic`) with `SERVER-121912`. Rocket.Chat 8.8.1 starts on Mongo 7.0 and logs that 9.0 will drop MongoDB older than 8. Do not set `mongo:8.0` on this host.
 
 A dump from before the 8.8.1 roll is `rocketchat-7.9.archive.gz`, mode 600, at `/home/justinmiddler/` on the homelab, with a copy under `/tmp/blak-backups/` on the laptop. `mongodump` progress is stderr. The archive starts with gzip magic `1f 8b`. The laptop copy is under `/tmp` and is not a durable backup.
 

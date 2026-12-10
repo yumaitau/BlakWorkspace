@@ -39,7 +39,10 @@ spec:
         - name: mongo
           # 8.8.1 runs on 7.0. MongoDB 8.0 refuses to start on this host's kernel
           # (7.0.0, SERVER-121912). Rocket.Chat 9 is the release that drops 7.0.
-          image: mongo:7.0
+          # Pinned to 7.0.48 by digest for CVE-2026-118383 (pre-auth use-after-free
+          # in replica set primary catch-up, fixed in 7.0.48). A floating 7.0 tag
+          # with IfNotPresent can keep running a cached vulnerable 7.0.x.
+          image: mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1
           args: ["--replSet", "rs0", "--bind_ip_all"]
           ports: [{ containerPort: 27017 }]
           resources:
@@ -65,7 +68,8 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: init
-          image: mongo:7.0
+          # Same pin as deploy/mongo (CVE-2026-118383).
+          image: mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1
           command: ["bash", "-c"]
           args:
             - |
