@@ -28,3 +28,19 @@ test('the pinned hash applies every hook once', () => {
   assert.equal(patched.split('registerRoutes').length, 2);
   assert.equal(patched.split('validateExternal').length, 2);
 });
+
+test('integration updates reject a MongoDB operator as integrationId (CVE-2026-155369)', async () => {
+  const source = bundle();
+  const pin = createHash('sha256').update(source).digest('hex');
+  const patched = apply(source, pin);
+  class MeteorError extends Error {}
+  const Meteor = { Error: MeteorError };
+  for (const [name, anchor] of anchors.filter(([key]) => key.endsWith('Integration'))) {
+    const start = patched.indexOf(anchor);
+    const guard = patched.slice(start, patched.indexOf('});', start) + 3);
+    const update = new Function('Meteor', `${guard}\n return 'reached'; };\n return ${anchor.match(/const (\w+)/)[1]};`)(Meteor);
+    await assert.rejects(update('u1', { $ne: null }, {}), MeteorError, name);
+    await assert.rejects(update('u1', '', {}), MeteorError, name);
+    assert.equal(await update('u1', 'abc', {}), 'reached', name);
+  }
+});

@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^ARG ROCKET_CHAT_VERSION=//p' services/chat/Dockerfile)
 test -n "$version"
-tag="blak-chat:${version}-blak1"
+tag="blak-chat:${version}-blak2"
 host="${BLAK_BUILD_HOST:-}"
 
 build() {

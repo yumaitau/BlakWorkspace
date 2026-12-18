@@ -38,7 +38,9 @@ spec:
       containers:
         - name: mongo
           # 8.8.1 runs on 7.0. MongoDB 8.0 refuses to start on this host's kernel
-          # (7.0.0, SERVER-121912). Rocket.Chat 9 is the release that drops 7.0.
+          # (7.0.0, SERVER-121912). Rocket.Chat 9 declares MongoDB 8.0 and also
+          # makes Custom OAuth (Blak ID login) Premium, so Chat stays on 8.8.1 with
+          # the CVE-2026-155369 guard in services/chat/patch.cjs.
           # Pinned to 7.0.48 by digest for CVE-2026-118383 (pre-auth use-after-free
           # in replica set primary catch-up, fixed in 7.0.48). A floating 7.0 tag
           # with IfNotPresent can keep running a cached vulnerable 7.0.x.
@@ -106,7 +108,7 @@ spec:
           hostnames: [id.workspace.example.com]
       containers:
         - name: rocketchat
-          image: blak-chat:8.8.1-blak1
+          image: blak-chat:8.8.1-blak2
           ports:
             - containerPort: 3000
           env:
