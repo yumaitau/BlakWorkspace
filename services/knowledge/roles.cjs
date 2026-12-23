@@ -1,9 +1,10 @@
 'use strict';
 // An upper bound on native policies, never a replacement for object ownership.
-const READ_ACTIONS = new Set(['read', 'readDetails', 'readDocument', 'readEmail', 'readReaction', 'readTemplate',
+const READ_ACTIONS = new Set(['read', 'readDetails', 'readDocument', 'readEmail', 'readReaction', 'readTemplate', 'listComments',
   'listUsers', 'listGroups', 'listRevisions', 'listShares', 'listViews', 'listApiKeys', 'listOAuthAuthentications',
   'download', 'export', 'createExport', 'star', 'unstar', 'subscribe', 'unsubscribe', 'createApiKey']);
-const DIRECTORY_ACTIONS = new Set(['promote', 'demote', 'suspend', 'activate', 'inviteUser', 'resendInvite', 'createAuthenticationProvider', 'createTeam']);
+const DIRECTORY_ACTIONS = new Set(['promote', 'demote', 'suspend', 'activate', 'inviteUser', 'resendInvite', 'createAuthenticationProvider', 'createTeam',
+  'addGuest', 'externalGroupSync']);
 
 function allows(actor, action, target, controller = process.env.BLAK_ROLE_CONTROLLER_ID) {
   if (!controller || !actor?.role || actor.id === controller) return true;
@@ -20,7 +21,7 @@ function allows(actor, action, target, controller = process.env.BLAK_ROLE_CONTRO
 }
 
 async function identities(ctx, models, controller = process.env.BLAK_ROLE_CONTROLLER_ID) {
-  const actor = ctx.state.auth.user;
+  const actor = ctx.auth.user;
   if (!controller || actor.id !== controller || actor.role !== 'admin') ctx.throw(403, 'Blak ID controller required');
   const providers = await models.AuthenticationProvider.findAll({ where: { teamId: actor.teamId, name: 'oidc' }, attributes: ['id'] });
   if (providers.length !== 1) throw Error('Ambiguous native Knowledge identity provider');
