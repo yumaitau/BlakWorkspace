@@ -58,6 +58,7 @@ test('native email matching cannot relink an existing account with a different s
   const begin = source.indexOf('async function userProvisioner(');
   const errors = { InvalidAuthenticationError: message => Error(message) };
   const models = {
+    AuthenticationProvider: { findOne: async () => ({ id: 'oidc-provider', name: 'oidc' }) },
     UserAuthentication: { findOne: async query => {
       assert.equal(query.where.providerId, 'new-subject');
       assert.equal(query.where.authenticationProviderId, 'oidc-provider');
@@ -67,13 +68,14 @@ test('native email matching cannot relink an existing account with a different s
     Team: { scope: () => ({ findByPk: async () => ({ allowedDomains: [] }) }) },
   };
   const provision = new Function('_models', '_sequelize', '_errors', 'process', source.slice(begin) + '; return userProvisioner;')(
-    models, { Op: { iLike: 'iLike' } }, errors, { env: { BLAK_ROLE_CONTROLLER_ID: 'controller' } });
+    models, { Op: { iLike: 'iLike', and: 'and' }, Sequelize: { where: () => ({}), fn: () => ({}), col: () => ({}) } }, errors, { env: { BLAK_ROLE_CONTROLLER_ID: 'controller' } });
   await assert.rejects(provision({}, { email: 'same@example.invalid', emailVerified: true, teamId: 'team', authentication: { providerId: 'new-subject', authenticationProviderId: 'oidc-provider' } }), /immutable identity link/);
 });
 test('new native OIDC users start read-only even if a provider requests admin', async () => {
   const source = readFileSync(join(root, 'commands/userProvisioner.js'), 'utf8');
   let created;
   const models = {
+    AuthenticationProvider: { findOne: async () => ({ id: 'oidc', name: 'oidc' }) },
     UserAuthentication: { findOne: async () => null },
     User: { scope: () => ({ findOne: async () => null }),
       sequelize: { transaction: async () => ({ commit: async () => {}, rollback: async () => {} }) },
@@ -81,7 +83,7 @@ test('new native OIDC users start read-only even if a provider requests admin', 
     Team: { scope: () => ({ findByPk: async () => ({ defaultUserRole: 'admin', allowedDomains: [], isDomainAllowed: async () => true }) }) },
   };
   const provision = new Function('_models', '_sequelize', '_errors', 'process', 'require', source.slice(source.indexOf('async function userProvisioner(')) + '; return userProvisioner;')(
-    models, { Op: { iLike: 'iLike' } }, {}, { env: { BLAK_ROLE_CONTROLLER_ID: 'controller' } }, () => ({ UserRole: { Viewer: 'viewer' } }));
+    models, { Op: { iLike: 'iLike', and: 'and' }, Sequelize: { where: () => ({}), fn: () => ({}), col: () => ({}) } }, {}, { env: { BLAK_ROLE_CONTROLLER_ID: 'controller' } }, () => ({ UserRole: { Viewer: 'viewer' } }));
   await provision({ ip: '127.0.0.1' }, { email: 'new@example.invalid', emailVerified: true, teamId: 'team', role: 'admin', authentication: { providerId: 'new', authenticationProviderId: 'oidc' } });
   assert.equal(created.role, 'viewer');
 });
@@ -99,4 +101,18 @@ test('native controller can set least privilege before activating a suspended ac
   const target = new User('person', 'viewer'); target.isSuspended = true;
   assert.equal(policy.can(new User('controller', 'admin'), 'promote', target), true);
   assert.equal(policy.can(new User('other-admin', 'admin'), 'promote', target), false);
+});
+test('operator enrollment passes transaction and actor in the shape native hooks read', () => {
+  const exports = {};
+  vm.runInNewContext(readFileSync(join(root, 'context.js'), 'utf8'), { exports, require(name) {
+    if (name === './types') return { AuthenticationType: { APP: 'app', API: 'api' } };
+    throw Error('Unexpected native context dependency');
+  } });
+  const actor = { id: 'owner' }, transaction = { id: 'tx' };
+  const hook = exports.toHookContext(exports.createContext({ user: actor, authType: 'api', ip: '127.0.0.1', transaction }));
+  assert.equal(hook.transaction, transaction);
+  assert.equal(hook.auth.user, actor);
+  assert.equal(hook.ip, '127.0.0.1');
+  const enroll = readFileSync(join(root, 'blak/enroll.cjs'), 'utf8');
+  assert.match(enroll, /createWithCtx\(createContext\(\{ user: actor, authType: AuthenticationType\.API, ip: '127\.0\.0\.1', transaction \}\)/);
 });

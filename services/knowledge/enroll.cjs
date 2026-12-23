@@ -6,10 +6,12 @@ const { User, UserAuthentication, AuthenticationProvider, ApiKey } = require('..
 const { sequelize } = require('../storage/database');
 const { UserRole } = require('../../shared/types');
 const { AuthenticationType } = require('../types');
+const { createContext } = require('../context');
 const SCOPE = ['/api/users.blak_identities', '/api/users.update_role', '/api/users.suspend', '/api/users.activate', '/api/users.info', '/api/auth.info'];
 
 async function nativeCreate(Model, actor, values) {
-  return sequelize.transaction(transaction => Model.createWithCtx({ context: { transaction, ip: '127.0.0.1', auth: { user: actor, type: AuthenticationType.API } } }, values));
+  // Outline 1.14 reads auth, transaction and ip from the top level of the context.
+  return sequelize.transaction(transaction => Model.createWithCtx(createContext({ user: actor, authType: AuthenticationType.API, ip: '127.0.0.1', transaction }), values));
 }
 
 (async () => {

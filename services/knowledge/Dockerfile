@@ -1,4 +1,5 @@
-FROM outlinewiki/outline@sha256:832051f039b446c87aa23929cf92c00980c66aaa2d744d118c48c016ec816ad8
+# outlinewiki/outline:1.14.1 (multi-arch index). 1.14.0+ fixes CVE-2026-158807 / GHSA-c38r-4mp7-vj9v.
+FROM outlinewiki/outline@sha256:72281a2664d5128729f28c649595a3f32e3910db272b5c97da3389e759958c87
 COPY --chown=1001:1001 roles.cjs /opt/outline/build/server/blak/roles.cjs
 COPY --chown=1001:1001 enroll.cjs /opt/outline/build/server/blak/enroll.cjs
 COPY --chown=1001:1001 patch.cjs roles.test.cjs native.test.cjs /tmp/blak-knowledge/
