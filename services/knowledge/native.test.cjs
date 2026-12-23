@@ -102,3 +102,17 @@ test('native controller can set least privilege before activating a suspended ac
   assert.equal(policy.can(new User('controller', 'admin'), 'promote', target), true);
   assert.equal(policy.can(new User('other-admin', 'admin'), 'promote', target), false);
 });
+test('operator enrollment passes transaction and actor in the shape native hooks read', () => {
+  const exports = {};
+  vm.runInNewContext(readFileSync(join(root, 'context.js'), 'utf8'), { exports, require(name) {
+    if (name === './types') return { AuthenticationType: { APP: 'app', API: 'api' } };
+    throw Error('Unexpected native context dependency');
+  } });
+  const actor = { id: 'owner' }, transaction = { id: 'tx' };
+  const hook = exports.toHookContext(exports.createContext({ user: actor, authType: 'api', ip: '127.0.0.1', transaction }));
+  assert.equal(hook.transaction, transaction);
+  assert.equal(hook.auth.user, actor);
+  assert.equal(hook.ip, '127.0.0.1');
+  const enroll = readFileSync(join(root, 'blak/enroll.cjs'), 'utf8');
+  assert.match(enroll, /createWithCtx\(createContext\(\{ user: actor, authType: AuthenticationType\.API, ip: '127\.0\.0\.1', transaction \}\)/);
+});
