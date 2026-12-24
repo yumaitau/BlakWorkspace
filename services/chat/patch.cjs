@@ -6,6 +6,9 @@ const { createHash } = require('node:crypto');
 // SHA-256 of /app/bundle/programs/server/app/app.js for the pinned Rocket.Chat tag.
 // A new upstream with the same anchors prints a new hash and does not write the bundle.
 const PIN = '6f58bb2bcfaefff598c0e2f932e245027e5eeb2730a4e0674b93ae021f709f52';
+function integrationGuard(method) {
+  return `if (typeof integrationId !== 'string' || !integrationId) throw new Meteor.Error('error-invalid-integration', 'Invalid integration', { method: '${method}' });`;
+}
 const bridge = 'require("module").createRequire("/app/bundle/main.js")("/app/bundle/blak/role-bridge.cjs")';
 
 const anchors = [
@@ -29,6 +32,13 @@ const anchors = [
     `const canAccessRoom = async (room, user, extraData)=>{\n      if (!await ${bridge}.canRead(user?._id)) return false;`],
   ['upload', 'const user = file.userId && await Users.findOne(file.userId) || undefined;',
     `const user = file.userId && await Users.findOne(file.userId) || undefined;\n        await ${bridge}.requireMethod(file.userId, 'sendFileMessage');`],
+  // CVE-2026-155369: the 8.x DDP methods pass integrationId to MongoDB unchecked, so an
+  // operator object can select another user's integration. Upstream 9.0.0 removed the
+  // methods (a492c534); 9.x is not usable here because it makes Custom OAuth (Blak ID) Premium.
+  ['incomingIntegration', 'const updateIncomingIntegration = async (userId, integrationId, integration)=>{',
+    `const updateIncomingIntegration = async (userId, integrationId, integration)=>{\n    ${integrationGuard('updateIncomingIntegration')}`],
+  ['outgoingIntegration', 'const updateOutgoingIntegration = async (userId, integrationId, _integration)=>{',
+    `const updateOutgoingIntegration = async (userId, integrationId, _integration)=>{\n    ${integrationGuard('updateOutgoingIntegration')}`],
 ];
 
 function inspect(source, pin = PIN) {
