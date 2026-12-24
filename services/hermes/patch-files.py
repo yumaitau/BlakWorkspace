@@ -6,7 +6,7 @@ import sys
 
 file = Path(sys.argv[1])
 source = file.read_text()
-if hashlib.sha256(file.read_bytes()).hexdigest() != '5c3860d1f39450f16398a9e42662a7884e87fecf6b9c475c8f3b2e92f2a0921d':
+if hashlib.sha256(file.read_bytes()).hexdigest() != 'e4f0908a44a1207936b2d6d639fec543bba5a74f5755c1cbd278180fa270e7a2':
     raise SystemExit('Unexpected upstream files router; review deletion ordering before upgrading')
 function = next(node for node in ast.parse(source).body if isinstance(node, ast.AsyncFunctionDef) and node.name == 'delete_file_by_id')
 lines = source.splitlines(keepends=True)

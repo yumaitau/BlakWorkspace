@@ -106,7 +106,7 @@ Chat role files are also mounted from ConfigMap `blak-chat-role-policy`. Restart
 
 ## Versions surveyed 2026-09-23
 
-Treated as current stable at that check: Authentik `ghcr.io/goauthentik/server:2026.8.3`, Vaultwarden 1.37.3 (`blak-vault:1.37.3`). Homelab Hermes reported Open WebUI 0.11.3. The next stable noted then was 0.11.4. Do not retag Hermes until `services/hermes/patch-*.py` is re-anchored. The image is digest-pinned in `services/hermes/Dockerfile` and `deploy/k3s/micro/92-hermes.yaml`. Drive is OpenCloud 7.5.0 (`blak-drive:7.5.0-blak1`). Outline, Collabora, Kaneo, HeyForm, Meilisearch, Frappe, Postgres, nginx, Valkey, and NATS were not bumped. Confirm upstream again before the next bump.
+Treated as current stable at that check: Authentik `ghcr.io/goauthentik/server:2026.8.3`, Vaultwarden 1.37.3 (`blak-vault:1.37.3`). Homelab Hermes reported Open WebUI 0.11.3. The next stable noted then was 0.11.4. Do not retag Hermes until `services/hermes/patch-*.py` is re-anchored. On 2026-12-24 the Hermes base moved to Open WebUI 0.14.3 (`sha256:49abb55aed2a…`) for CVE-2026-154691, with the patches re-anchored; check the live image before assuming it has rolled. The image is digest-pinned in `services/hermes/Dockerfile` and `deploy/k3s/micro/92-hermes.yaml`. Drive is OpenCloud 7.5.0 (`blak-drive:7.5.0-blak1`). Outline, Collabora, Kaneo, HeyForm, Meilisearch, Frappe, Postgres, nginx, Valkey, and NATS were not bumped. Confirm upstream again before the next bump.
 
 ClamAV and the Drive file checker are retired. Host EDR is operator-managed. See `docs/runbooks/host-operations.md`.
 

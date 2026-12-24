@@ -6,7 +6,7 @@ import sys
 
 file = Path(sys.argv[1])
 source = file.read_text()
-if hashlib.sha256(file.read_bytes()).hexdigest() != '00ff1e38635a2058befcb92f955da0811ffae7ab85fd6ac50471e4ae55319c41':
+if hashlib.sha256(file.read_bytes()).hexdigest() != '07ce62135d7d469276dd58bb268a3b5642274a500b8f96db090dd0fb949fd90a':
     raise SystemExit('Unexpected upstream users router; review controller boundary before upgrading')
 lines = source.splitlines(keepends=True)
 functions = {node.name: node for node in ast.parse(source).body if isinstance(node, ast.AsyncFunctionDef)}

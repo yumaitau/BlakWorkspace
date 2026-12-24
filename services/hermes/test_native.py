@@ -110,7 +110,8 @@ class NativeFileAccessTests(unittest.IsolatedAsyncioTestCase):
         async def get_file(*args, **kwargs): return self.file
         async def get_knowledge(*args, **kwargs): return self.knowledge
         self.grant = AsyncMock(return_value=False)
-        self.env = dict(Files=NS(get_file_by_id=get_file),
+        async def owners(file_ids, **kwargs): return {self.file.id: self.file.user_id} if self.file.id in file_ids else {}
+        self.env = dict(Files=NS(get_file_by_id=get_file, get_owner_ids_by_file_ids=owners),
                         Knowledges=NS(get_knowledges_by_file_id=get_knowledge),
                         Groups=NS(get_groups_by_member_id=AsyncMock(return_value=[])),
                         AccessGrants=NS(has_access=self.grant),
@@ -131,6 +132,20 @@ class NativeFileAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await self.access('copy', 'write', self.owner))
     async def test_shared_reader_keeps_read_access_to_own_upload(self):
         self.assertTrue(await self.access('copy', 'read', self.owner))
+
+
+class NativeIngestionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_owner_without_shared_write_cannot_reindex_file(self):
+        access = AsyncMock(return_value=False)
+        index = native_function('routers/retrieval.py', 'index_file', dict(
+            Config=NS(get_many=AsyncMock(return_value={})), RETRIEVAL_CONFIG_KEYS={},
+            Files=NS(get_file_by_id=AsyncMock(return_value=NS(id='copy', user_id='owner'))),
+            has_access_to_file=access, HTTPException=HTTPError,
+            status=NS(HTTP_404_NOT_FOUND=404), ERROR_MESSAGES=NS(NOT_FOUND='missing')))
+        with self.assertRaises(HTTPError) as error:
+            await index(None, NS(file_id='copy'), NS(id='owner', role='user'), None)
+        self.assertEqual(error.exception.status_code, 404)
+        access.assert_awaited_once()
 
 
 if __name__ == '__main__': unittest.main()

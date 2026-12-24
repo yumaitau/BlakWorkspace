@@ -67,7 +67,7 @@ spec:
           hostnames: [id.workspace.example.com]
       initContainers:
         - name: trust-blak-id
-          image: ghcr.io/open-webui/open-webui@sha256:1a6399d237dc392a2313e0ca826020b3fd5d22536357840eb63393d18dc8b924
+          image: ghcr.io/open-webui/open-webui@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
           command: [python, -c]
           args: ["import certifi; from pathlib import Path; Path('/trusted/ca.pem').write_bytes(Path(certifi.where()).read_bytes()+b'\\n'+Path('/blak/rootCA.pem').read_bytes())"]
           volumeMounts:
