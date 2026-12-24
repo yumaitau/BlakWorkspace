@@ -6,18 +6,18 @@ import sys
 
 file = Path(sys.argv[1])
 source = file.read_text()
-if hashlib.sha256(file.read_bytes()).hexdigest() != '070e92ee966be532d3da08d419f8791a387c3a7d1b815c72e18f1b40d5a483ef':
+if hashlib.sha256(file.read_bytes()).hexdigest() != 'b2ed29aa208b5480bfa91e759cefcd3fbd58d409eb61d50dc9c7cef2ad9b6a11':
     raise SystemExit('Unexpected upstream retrieval router; review file mutation permissions')
 functions = {node.name: node for node in ast.parse(source).body if isinstance(node, ast.AsyncFunctionDef)}
-lines = source.splitlines(keepends=True)
-function = functions['process_file']
-guards = [node for node in function.body if isinstance(node, ast.If) and ast.unparse(node.test) == 'file']
-if len(guards) != 1:
+# POST /process/file and every upload path index through index_file. Its native
+# owner shortcut skips has_access_to_file, which also enforces revoked write
+# grants on shared knowledge, so owners must pass the same check.
+function = functions['index_file']
+original = ast.get_source_segment(source, function)
+old = "if file and file.user_id != user.id and user.role != 'admin':"
+if original.count(old) != 1:
     raise SystemExit('Missing native file processing guard')
-lines.insert(guards[0].lineno, """        if user.role != 'admin' and not await has_access_to_file(file.id, 'write', user, db=db):
-            raise HTTPException(status_code=403, detail='File write access required')
-""")
-source = ''.join(lines)
+source = source.replace(original, original.replace(old, "if file and user.role != 'admin':"), 1)
 old = "if db_file.user_id != user.id and user.role != 'admin':"
 if source.count(old) != 1:
     raise SystemExit('Missing native batch file processing guard')

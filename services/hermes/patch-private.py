@@ -6,12 +6,12 @@ import sys
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else '/app/backend/open_webui')
 pins = {
-    'routers/utils.py': '48e8de8488f7d5fe4cdf216801e1bf5b3328a7d837dc788f1e1eb25820c65058',
-    'routers/knowledge.py': 'dbd21761182f5ab84064ad047d4682f5867d8a120703b5ec92f74eb2145d899b',
-    'routers/files.py': '831cf03b96b22f4ec61d910df54a0c4419e6451a6459a953896d8f60066847c1',
-    'routers/retrieval.py': '71c5d12d632e184d96ea1dba563f4693c5b36669958907a24308acb838789862',
-    'utils/access_control/files.py': 'f0225e3ada96e1747f67a9f47159265bf85896912c1c973a081b765f383a390f',
-    'retrieval/utils.py': '52931317535f2f311679154693c70cb03a582eceb83da59f72a0a47558a5e0fc',
+    'routers/utils.py': 'fd45fd149b79dfd06b7d2b59f8f317550d6d35a252caf3a761a8a6d127580f4d',
+    'routers/knowledge.py': '04863658627380eb99e48129e08387f3a6e4ae11c1a5e49011d68ef03950cdc4',
+    'routers/files.py': '5a725ac1be861735595da338e7348499745c46f7ed2e5ee7b40a5af552d4c14d',
+    'routers/retrieval.py': '6df49885d5477f27e8eb7a8e961219e40ea3275f411dd7d13a300869645e33b8',
+    'utils/access_control/files.py': '7f53cdef0151b461d8525beeb76adc45793256335564f7ab5393fdfd9861455c',
+    'retrieval/utils.py': 'acbf66367457d69ff2005dc64c4b92bc06fd198f66bd0d2b48994d471875395c',
 }
 # Creating one's own content and enabling web search remain app capabilities.
 keep_app_admin = {'create_new_knowledge', 'process_web_search'}
@@ -28,6 +28,10 @@ for relative, digest in pins.items():
     for line in lines:
         offsets.append(offsets[-1] + len(line))
     functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    # Deleting a knowledge base may also drop a shared external connection. That is
+    # server configuration, so it stays with the controller, not scoped app admins.
+    server_config = [node for node in ast.walk(tree) if isinstance(node, ast.BoolOp)
+                     and '_get_knowledge_base_count_for_external_connection' in ast.unparse(node)]
     future_end = max((node.end_lineno for node in tree.body if isinstance(node, ast.ImportFrom) and node.module == '__future__'), default=0)
     edits = [(offsets[future_end], offsets[future_end], 'from open_webui.utils.blak_private import blak_content_admin, blak_knowledge_admin\n')]
     for node in ast.walk(tree):
@@ -41,6 +45,8 @@ for relative, digest in pins.items():
         if any(fn.name in keep_app_admin for fn in enclosing):
             continue
         scoped = next((fn for fn in enclosing if fn.name in {'update_knowledge_by_id', 'update_knowledge_access_by_id', 'delete_knowledge_by_id'}), None)
+        if any(node in ast.walk(boolean) for boolean in server_config):
+            scoped = None
         database = 'db' if scoped and any(arg.arg == 'db' for arg in scoped.args.args) else 'None'
         check = '(await blak_knowledge_admin(user, knowledge, ' + database + '))' if scoped else 'blak_content_admin(user)'
         text = check if isinstance(node.ops[0], ast.Eq) else 'not ' + check

@@ -80,7 +80,14 @@ test('native Hermes roles constrain existing tokens, shared file ownership and a
     await waitRole('writer');
     await api(token, 'POST', knowledgePath + '/update', { name: original.name, description: key });
     await denied('POST', knowledgePath + '/access/update', { access_grants: [] });
-    await denied('POST', knowledgePath + '/update', { name: original.name, description: key, access_grants: [] });
+    // Open WebUI 0.14 ignores access_grants on a metadata edit instead of rejecting it.
+    // Either outcome is fine; the persisted grants must not change.
+    const grants = async () => (await api(operator['api-key'], 'GET', knowledgePath)).access_grants
+      .map(grant => JSON.stringify(grant)).sort();
+    const grantsBefore = await grants();
+    const smuggled = await response(token, 'POST', knowledgePath + '/update', { name: original.name, description: key, access_grants: [] });
+    expect([200, 400, 401, 403, 404]).toContain(smuggled.status);
+    expect(await grants()).toEqual(grantsBefore);
     await denied('DELETE', knowledgePath + '/delete');
     await denied('GET', '/api/v1/users/');
     const form = new FormData();

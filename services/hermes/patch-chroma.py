@@ -6,7 +6,7 @@ import sys
 
 file = Path(sys.argv[1])
 source = file.read_text()
-if hashlib.sha256(file.read_bytes()).hexdigest() != '799a33706afbf74794b60b77aaf49fb560522d27e5015faf85ee689047d74f24':
+if hashlib.sha256(file.read_bytes()).hexdigest() != 'ef763d6820dfec75678582442759a3439955c14e9e6aebe0ec1ef4a09d21c6b1':
     raise SystemExit('Unexpected upstream Chroma adapter; review cleanup errors before upgrading')
 functions = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.FunctionDef) and node.name == 'delete']
 if len(functions) != 1:

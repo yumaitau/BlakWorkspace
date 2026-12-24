@@ -1,9 +1,6 @@
-FROM ghcr.io/open-webui/open-webui@sha256:1a6399d237dc392a2313e0ca826020b3fd5d22536357840eb63393d18dc8b924
-# Debian Pandoc reads support files from disk, which --sandbox denies. The
-# upstream binary embeds them; retain sandboxing for untrusted Drive documents.
-COPY install-pandoc.py test_document_native.py /tmp/
-RUN python /tmp/install-pandoc.py && rm /tmp/install-pandoc.py
-ENV PYPANDOC_PANDOC=/usr/local/bin/pandoc
+FROM ghcr.io/open-webui/open-webui@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
+# Drive ODT files go through Open WebUI's native XML loader (no Pandoc in 0.14.3).
+COPY test_document_native.py /tmp/
 RUN python /tmp/test_document_native.py && rm /tmp/test_document_native.py
 COPY patch-*.py /tmp/
 COPY test_native.py /tmp/test_native.py

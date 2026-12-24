@@ -16,6 +16,7 @@ class PrivateAdminTests(unittest.IsolatedAsyncioTestCase):
         self.env = dict(Knowledges=NS(get_knowledge_by_id=AsyncMock(return_value=self.knowledge)),
                         AccessGrants=NS(has_access=self.grants),
                         HTTPException=HTTPError, BYPASS_ADMIN_ACCESS_CONTROL=True,
+                        is_virtual_knowledge_id=lambda value: False,
                         KnowledgeFilesResponse=lambda **value: value,
                         ERROR_MESSAGES=NS(ACCESS_PROHIBITED='denied', NOT_FOUND='missing'),
                         status=NS(HTTP_401_UNAUTHORIZED=401, HTTP_400_BAD_REQUEST=400, HTTP_404_NOT_FOUND=404))
@@ -45,9 +46,12 @@ class PrivateAdminTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_vector_collections_still_require_owner_or_native_grant_for_admin(self):
         access = AsyncMock(side_effect=lambda name, *args, **kwargs: name == 'own-kb')
-        call = native_function('retrieval/utils.py', 'filter_accessible_collections', dict(
-            _is_safe_collection_name=lambda value: True, ENABLE_RETRIEVAL_UNSCOPED_COLLECTIONS=False,
-            Knowledges=NS(check_access_by_user_id=access), has_access_to_file=AsyncMock(return_value=False)))
+        env = dict(_is_safe_collection_name=lambda value: True, ENABLE_RETRIEVAL_UNSCOPED_COLLECTIONS=False,
+                   Knowledges=NS(check_access_by_user_id=access, get_knowledge_by_id=AsyncMock(return_value=NS())),
+                   has_access_to_file=AsyncMock(return_value=False))
+        for helper in ('resolve_collection_names', 'has_access_to_collection'):
+            native_function('retrieval/utils.py', helper, env)
+        call = native_function('retrieval/utils.py', 'filter_accessible_collections', env)
         self.assertEqual(await call({'other-kb', 'own-kb', 'file-other', 'knowledge-bases'}, self.admin), {'own-kb'})
         self.assertEqual(access.await_count, 2)
 
@@ -104,7 +108,7 @@ class PrivateAdminTests(unittest.IsolatedAsyncioTestCase):
         module = NS(normalize_access_grants=lambda value: value)
         with patch.dict(sys.modules, {'open_webui.models.access_grants': module,
                                       'open_webui.models.groups': NS(Groups=NS(get_groups_by_member_id=AsyncMock(return_value=[])))}):
-            result = await call(None, 'private-kb', NS(access_grants=None), NS(id='shared-writer', role='user'))
+            result = await call(None, 'private-kb', NS(access_grants=None, meta=None), NS(id='shared-writer', role='user'))
         self.assertEqual(result['id'], 'private-kb')
 
     async def test_scoped_admin_requires_both_managed_group_and_explicit_write_grant(self):
@@ -140,6 +144,30 @@ class PrivateAdminTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(error.exception.status_code, 403)
             operator = NS(id='controller', role='admin')
             self.assertIs(call(operator), operator)
+
+    async def test_scoped_admin_deleting_external_knowledge_keeps_server_connection(self):
+        self.knowledge.name, self.knowledge.meta = 'fixture', {'external': {'connection_id': 'shared-store'}}
+        saved = AsyncMock()
+        env = self.env.copy()
+        env.update(log=NS(info=lambda *args: None, debug=lambda *args: None),
+                   Models=NS(get_all_models=AsyncMock(return_value=[])),
+                   Knowledges=NS(get_knowledge_by_id=AsyncMock(return_value=self.knowledge),
+                                 delete_knowledge_by_id=AsyncMock(return_value=True)),
+                   is_external_knowledge=lambda knowledge: True,
+                   _get_knowledge_base_count_for_external_connection=AsyncMock(return_value=1),
+                   _get_external_connections=AsyncMock(return_value=[{'id': 'shared-store'}]),
+                   _set_external_connections=saved, remove_knowledge_base_metadata_embedding=AsyncMock(),
+                   publish_event=AsyncMock(), EVENTS=NS(KNOWLEDGE_DELETED='deleted'))
+        call = native_function('routers/knowledge.py', 'delete_knowledge_by_id', env)
+        groups = AsyncMock(return_value=[NS(data={'blak_id_app': 'hermes', 'blak_id_role': 'admin'})])
+        with patch.dict(os.environ, {'BLAK_ROLE_CONTROLLER_ID': 'controller'}), patch.dict(sys.modules, {
+            'open_webui.models.groups': NS(Groups=NS(get_groups_by_member_id=groups)),
+            'open_webui.models.access_grants': NS(AccessGrants=NS(has_access=AsyncMock(return_value=True))),
+        }):
+            self.assertTrue(await call(None, 'private-kb', NS(id='human-admin', role='user'), None))
+            saved.assert_not_awaited()
+            self.assertTrue(await call(None, 'private-kb', NS(id='controller', role='admin'), None))
+            saved.assert_awaited_once_with([])
 
     async def test_knowledge_export_checks_native_access_before_reading_files(self):
         call = native_function('routers/knowledge.py', 'export_knowledge_by_id', dict(

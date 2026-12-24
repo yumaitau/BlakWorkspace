@@ -5,7 +5,7 @@ from pathlib import Path
 
 path = Path('/app/backend/open_webui/utils/auth.py')
 source = path.read_text()
-expected = 'b67719dca41439a2a407b6207f89ed127b9e363403cc2ffa30f1148ba7a22f69'
+expected = '4085134721e872c2ba6879853b6425f1a292a0620ad1b58501a540cc2c7a5577'
 if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
     raise SystemExit('Unexpected native authentication dependency; review before upgrading')
 function = next(node for node in ast.parse(source).body
