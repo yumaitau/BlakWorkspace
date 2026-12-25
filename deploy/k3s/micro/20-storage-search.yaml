@@ -2,6 +2,9 @@
 # Lambda/Cognito and ~100 AWS-shaped services on :4566. In-process services only
 # (no docker.sock under k3s). Persistent state on PVC. Future: S3 primary storage
 # for Drive, queues/workflows for Automate.
+# Pinned to 2.7.0 by digest for CVE-2026-156317 (GHSA-jvv3-hmpf-c8qj, Lambda
+# hot-reload host filesystem access). Do not go below 2.7.0, do not use :latest,
+# and do not mount docker.sock or enable Lambda hot-reload.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,7 +18,7 @@ spec:
     spec:
       containers:
         - name: floci
-          image: floci/floci:latest
+          image: floci/floci:2.7.0@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687
           ports: [{ containerPort: 4566 }]
           resources:
             requests: { cpu: 250m, memory: 512Mi }

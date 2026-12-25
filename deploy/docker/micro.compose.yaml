@@ -13,7 +13,7 @@ services:
     command: ["valkey-server", "--appendonly", "yes"]
     volumes: [valkeydata:/data]
   floci:
-    image: floci/floci:latest
+    image: floci/floci:2.7.0@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687
     environment: { FLOCI_STORAGE_MODE: persistent, FLOCI_STORAGE_PERSISTENT_PATH: /app/data }
     volumes: [flocidata:/app/data]
     ports: ["4566:4566"]
