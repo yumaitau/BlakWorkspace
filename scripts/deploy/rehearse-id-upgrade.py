@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 
-VERSIONS = ['2025.8.6', '2025.10.4', '2025.12.6', '2026.2.7', '2026.5.7', '2026.8.3']
+VERSIONS = ['2025.8.6', '2025.10.4', '2025.12.6', '2026.2.7', '2026.5.7', '2026.8.7']
 KUBE = ['kubectl', '-n', 'blak-micro']
 
 def kube(*args, data=None):
