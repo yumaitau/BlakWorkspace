@@ -12,7 +12,7 @@ spec:
     spec:
       containers:
         - name: server
-          image: ghcr.io/goauthentik/server:2026.8.3
+          image: ghcr.io/goauthentik/server:2026.8.7@sha256:1675a017c46ba7f4f15333aeafeeb64538c581673bcbcd36af872cdf7de4e7f7
           args: ["server"]
           ports: [{ containerPort: 9000 }]
           resources:
@@ -56,7 +56,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: ghcr.io/goauthentik/server:2026.8.3
+          image: ghcr.io/goauthentik/server:2026.8.7@sha256:1675a017c46ba7f4f15333aeafeeb64538c581673bcbcd36af872cdf7de4e7f7
           args: ["worker"]
           resources:
             requests: { cpu: 500m, memory: 1Gi }
